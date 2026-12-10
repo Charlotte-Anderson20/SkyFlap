@@ -1,4 +1,3 @@
-
 import { GAME_CONFIG } from "./game-config.js";
 
 import {
@@ -42,9 +41,25 @@ import {
   let raf = 0;
 
   let score = 0;
-  let best = Number(
-    localStorage.getItem(GAME_CONFIG.storage.bestScoreKey) || 0
-  );
+  function getSavedBestScore() {
+    try {
+      return Number(
+        localStorage.getItem(GAME_CONFIG.storage.bestScoreKey) || 0
+      );
+    } catch (error) {
+      console.warn("Could not access localStorage:", error);
+      return 0;
+    }
+  }
+
+  function saveBestScore(value) {
+    try {
+      localStorage.setItem(GAME_CONFIG.storage.bestScoreKey, String(value));
+    } catch (error) {
+      console.warn("Could not save best score:", error);
+    }
+  }
+  let best = getSavedBestScore();
 
   let soundOn = true;
   let audioCtx = null;
@@ -100,10 +115,7 @@ import {
       oscillator.frequency.value = freq;
 
       gain.gain.setValueAtTime(0.045, now);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        now + duration
-      );
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       oscillator.connect(gain);
       gain.connect(audioCtx.destination);
@@ -193,12 +205,7 @@ import {
 
     bird.vy = GAME_CONFIG.physics.flapVelocity;
 
-    emit(
-      bird.x - 10,
-      bird.y + 5,
-      5,
-      "#fff0c4"
-    );
+    emit(bird.x - 10, bird.y + 5, 5, "#fff0c4");
 
     tone(520, 0.045);
   }
@@ -244,10 +251,7 @@ import {
 
     best = getNextBestScore(score, best);
 
-    localStorage.setItem(
-      GAME_CONFIG.storage.bestScoreKey,
-      String(best)
-    );
+    saveBestScore(best);
 
     ui.best.textContent = best;
     ui.finalBest.textContent = best;
@@ -277,14 +281,13 @@ import {
     if (pipes.length > 0 && max > min) {
       const previous = pipes[pipes.length - 1];
 
-      const maxShift = Math.min(
-        GAME_CONFIG.obstacles.maxGapShift,
-        gap * 0.55
-      );
+      const maxShift = Math.min(GAME_CONFIG.obstacles.maxGapShift, gap * 0.55);
+
+      const previousGapY = previous.gapY * H;
 
       center = Math.max(
-        previous.gapY - maxShift,
-        Math.min(previous.gapY + maxShift, center)
+        previousGapY - maxShift,
+        Math.min(previousGapY + maxShift, center)
       );
 
       center = Math.max(min, Math.min(max, center));
@@ -292,7 +295,7 @@ import {
 
     pipes.push({
       x: W + 24,
-      gapY: center,
+      gapY: center / H,
       gap,
       passed: false,
       seed: Math.random() * 10,
@@ -304,10 +307,7 @@ import {
   function loop(now) {
     if (state !== "playing") return;
 
-    const dt = Math.min(
-      (now - last) / 1000,
-      GAME_CONFIG.physics.maxDeltaTime
-    );
+    const dt = Math.min((now - last) / 1000, GAME_CONFIG.physics.maxDeltaTime);
 
     last = now;
 
@@ -339,17 +339,19 @@ import {
 
     bird.rot = Math.max(
       -0.48,
-      Math.min(
-        1.15,
-        bird.vy / GAME_CONFIG.physics.rotationDivisor
-      )
+      Math.min(1.15, bird.vy / GAME_CONFIG.physics.rotationDivisor)
     );
 
     // Pipe movement and scoring
     for (const pipe of pipes) {
       pipe.x -= speed * dt;
 
-      if (shouldPassPipe(bird, pipe)) {
+      const pipeForCollision = {
+        ...pipe,
+        gapY: pipe.gapY * H,
+      };
+
+      if (shouldPassPipe(bird, pipeForCollision)) {
         pipe.passed = true;
 
         score++;
@@ -359,18 +361,11 @@ import {
 
         tone(760, 0.055);
 
-        emit(
-          bird.x,
-          bird.y,
-          7,
-          "#fff1bd"
-        );
+        emit(bird.x, bird.y, 7, "#fff1bd");
       }
     }
 
-    pipes = pipes.filter(
-      (pipe) => pipe.x > -PIPE_W - 10
-    );
+    pipes = pipes.filter((pipe) => pipe.x > -PIPE_W - 10);
 
     // Particle movement
     particles.forEach((particle) => {
@@ -381,15 +376,16 @@ import {
       particle.life -= dt;
     });
 
-    particles = particles.filter(
-      (particle) => particle.life > 0
-    );
+    particles = particles.filter((particle) => particle.life > 0);
 
     // Collision detection
     const hitBoundary = checkBoundaryCollision(bird, H);
 
     const hitPipe = pipes.some((pipe) =>
-      checkPipeCollision(bird, pipe)
+      checkPipeCollision(bird, {
+        ...pipe,
+        gapY: pipe.gapY * H,
+      })
     );
 
     if (hitBoundary || hitPipe) {
@@ -432,31 +428,16 @@ import {
 
     ctx.fillStyle = sun;
 
-    ctx.fillRect(
-      W * 0.78 - 100,
-      H * 0.18 - 100,
-      200,
-      200
-    );
+    ctx.fillRect(W * 0.78 - 100, H * 0.18 - 100, 200, 200);
 
     // Clouds
     for (let i = 0; i < 6; i++) {
       const x =
-        (
-          (
-            (i * 177 - worldTime * 12) % (W + 160) +
-            W + 160
-          ) % (W + 160)
-        ) - 80;
+        ((((i * 177 - worldTime * 12) % (W + 160)) + W + 160) % (W + 160)) - 80;
 
       const y = H * (0.15 + (i % 3) * 0.19);
 
-      drawCloud(
-        x,
-        y,
-        0.65 + (i % 2) * 0.25,
-        0.24
-      );
+      drawCloud(x, y, 0.65 + (i % 2) * 0.25, 0.24);
     }
 
     // Background hills
@@ -466,11 +447,7 @@ import {
     ctx.moveTo(0, H * 0.82);
 
     for (let x = 0; x <= W; x += 35) {
-      ctx.lineTo(
-        x,
-        H * 0.78 +
-          Math.sin(x * 0.012 + worldTime * 0.25) * 12
-      );
+      ctx.lineTo(x, H * 0.78 + Math.sin(x * 0.012 + worldTime * 0.25) * 12);
     }
 
     ctx.lineTo(W, H);
@@ -496,15 +473,12 @@ import {
   }
 
   function drawPipe(pipe) {
-    const top = pipe.gapY - pipe.gap / 2;
-    const bottom = pipe.gapY + pipe.gap / 2;
+    const gapY = pipe.gapY * H;
 
-    const gradient = ctx.createLinearGradient(
-      pipe.x,
-      0,
-      pipe.x + PIPE_W,
-      0
-    );
+    const top = gapY - pipe.gap / 2;
+    const bottom = gapY + pipe.gap / 2;
+
+    const gradient = ctx.createLinearGradient(pipe.x, 0, pipe.x + PIPE_W, 0);
 
     gradient.addColorStop(0, "#65cdb3");
     gradient.addColorStop(0.45, "#8ce0c8");
@@ -517,39 +491,15 @@ import {
 
     ctx.fillStyle = "rgba(255,255,255,.34)";
 
-    roundedRect(
-      pipe.x + 10,
-      Math.max(0, top - 8),
-      7,
-      Math.max(0, top - 20),
-      4
-    );
+    roundedRect(pipe.x + 10, Math.max(0, top - 8), 7, Math.max(0, top - 20), 4);
 
-    roundedRect(
-      pipe.x + 10,
-      bottom + 13,
-      7,
-      Math.max(0, H - bottom - 25),
-      4
-    );
+    roundedRect(pipe.x + 10, bottom + 13, 7, Math.max(0, H - bottom - 25), 4);
 
     ctx.fillStyle = "#4eae98";
 
-    roundedRect(
-      pipe.x - 5,
-      top - 15,
-      PIPE_W + 10,
-      17,
-      7
-    );
+    roundedRect(pipe.x - 5, top - 15, PIPE_W + 10, 17, 7);
 
-    roundedRect(
-      pipe.x - 5,
-      bottom - 2,
-      PIPE_W + 10,
-      17,
-      7
-    );
+    roundedRect(pipe.x - 5, bottom - 2, PIPE_W + 10, 17, 7);
 
     ctx.fillStyle = "rgba(255,255,255,.35)";
 
@@ -656,10 +606,7 @@ import {
         particle.x,
         particle.y,
         particle.size *
-          Math.max(
-            0.2,
-            particle.life / GAME_CONFIG.particles.lifetime
-          ),
+          Math.max(0.2, particle.life / GAME_CONFIG.particles.lifetime),
         0,
         Math.PI * 2
       );
@@ -703,9 +650,7 @@ import {
 
     ui.soundBtn.textContent = soundOn ? "♪" : "♫̸";
 
-    ui.soundBtn.style.color = soundOn
-      ? ""
-      : "#c1a1a1";
+    ui.soundBtn.style.color = soundOn ? "" : "#c1a1a1";
 
     if (soundOn) resumeAudio();
   });
