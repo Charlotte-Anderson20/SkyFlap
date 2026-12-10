@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f4f8ff" />
+  <meta name="description" content="SkyFlap — a bright, one-tap flying arcade game." />
+  <link rel="icon" type="image/svg+xml" href="star (1).png" />
+  <title>SkyFlap — One-Tap Flying Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+     <a class="brand" href="#" aria-label="SkyFlap home">
+    <img src="star (1).png" alt="SkyFlap logo" class="brand-mark">
+    <span>sky<span class="brand-accent">flap</span></span>
+</a>
+      <div class="top-actions">
+        <div class="best-pill"><span class="trophy">♛</span><span>BEST</span><strong id="bestTop">0</strong></div>
+        <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Toggle sound">♪</button>
+      </div>
+    </header>
+
+    <section class="intro-row">
+      <div><p class="eyebrow">THE SKY IS YOURS</p><h1>Find your <span>flow.</span></h1><p class="subhead">One tap. One more gap. How far can you fly?</p></div>
+      <div class="flight-stats"><div><span class="stat-dot"></span> ARCADE MODE</div><div>✧ &nbsp;ENDLESS FLIGHT</div></div>
+    </section>
+
+    <section class="game-card" aria-label="SkyFlap game">
+      <div class="game-topline"><div class="live-label"><span class="live-dot"></span><span id="statusLabel">READY TO FLY</span></div><div class="game-top-right"><span class="level-chip" id="levelChip">LEVEL 01</span><button class="mini-btn" id="pauseBtn" aria-label="Pause game" title="Pause">Ⅱ</button></div></div>
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="gameCanvas" aria-label="Game area. Tap, click, or press Space to fly."></canvas>
+        <div class="hud" id="hud" hidden><div class="score-label">SCORE</div><div class="score-number" id="score">0</div></div>
+        <div class="overlay" id="startOverlay">
+          <div class="overlay-sparkle sparkle-a">✦</div><div class="overlay-sparkle sparkle-b">✧</div>
+          <div class="bird-preview"> <span>✦</span> </div>
+          <p class="overlay-kicker">READY, SET, SOAR</p><h2>Take the <em>leap.</em></h2><p class="overlay-copy">Tap or press space to flap your way through the clouds.</p>
+          <button class="primary-btn" id="startBtn">Start flying <span>↗</span></button>
+          <div class="control-hint"><kbd>SPACE</kbd><span>or</span><span class="tap-icon">◉</span><span>tap anywhere</span></div>
+        </div>
+        <div class="overlay pause-overlay" id="pauseOverlay" hidden><div class="pause-symbol">Ⅱ</div><p class="overlay-kicker">TAKE A BREATHER</p><h2>Paused.</h2><p class="overlay-copy">Your flight is right where you left it.</p><button class="primary-btn" id="resumeBtn">Keep flying <span>↗</span></button></div>
+        <div class="overlay" id="gameOverOverlay" hidden><div class="gameover-icon">✧</div><p class="overlay-kicker">FLIGHT COMPLETE</p><h2>Nice <em>try!</em></h2><p class="overlay-copy">Every great flight starts with another takeoff.</p><div class="result-row"><div><span>YOUR SCORE</span><strong id="finalScore">0</strong></div><div><span>PERSONAL BEST</span><strong id="finalBest">0</strong></div></div><button class="primary-btn" id="restartBtn">Fly again <span>↻</span></button><div class="control-hint"><kbd>SPACE</kbd><span>to restart</span></div></div>
+      </div>
+      <div class="game-footer"><div class="tip"><span class="tip-icon">✦</span><span><strong>FLIGHT TIP</strong> &nbsp;Small taps give you better control.</span></div><div class="footer-controls"><span><kbd>SPACE</kbd> FLAP</span><span><kbd>ESC</kbd> PAUSE</span></div></div>
+    </section>
+
+    <section class="bottom-row"><div class="how-card"><div class="how-icon">↗</div><div><strong>One tap to rise</strong><span>Gravity does the rest. Stay in the gap!</span></div></div><div class="how-card"><div class="how-icon mint">◇</div><div><strong>Chase your best</strong><span>Every obstacle you pass adds a point.</span></div></div><div class="how-card"><div class="how-icon peach">✧</div><div><strong>Find your rhythm</strong><span>The pace builds as your score grows.</span></div></div></section>
+    <footer><span>© 2026 SKYFLAP ARCADE</span><span class="powered">Powered by <strong>Codyza</strong><span class="codyza-star">✦</span></span><span>MADE FOR THE MOMENT <b>·</b> MADE TO FLY</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
