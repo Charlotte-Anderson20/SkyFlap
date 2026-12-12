@@ -11,11 +11,10 @@ import {
   getNextBestScore,
 } from "./game-logic.js";
 
-(() => {
-  const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d");
-  const stage = document.getElementById("stageWrap");
-  const $ = (id) => document.getElementById(id);
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const stage = document.getElementById("stageWrap");
+const $ = (id) => document.getElementById(id);
 
   const ui = {
     start: $("startOverlay"),
@@ -264,43 +263,45 @@ import {
   // OBSTACLES
 
   function spawnPipe() {
-    const gap = getGapSize(score);
-    const margin = GAME_CONFIG.obstacles.spawnMargin;
+  const gap = getGapSize(score);
+  const margin = GAME_CONFIG.obstacles.spawnMargin;
 
-    const min = margin + gap / 2;
-    const max = H - margin - gap / 2;
+  const min = margin + gap / 2;
+  const max = H - margin - gap / 2;
 
-    let center;
+  let center;
 
-    if (max <= min) {
-      center = H / 2;
-    } else {
-      center = min + Math.random() * (max - min);
-    }
-
-    if (pipes.length > 0 && max > min) {
-      const previous = pipes[pipes.length - 1];
-
-      const maxShift = Math.min(GAME_CONFIG.obstacles.maxGapShift, gap * 0.55);
-
-      const previousGapY = previous.gapY * H;
-
-      center = Math.max(
-        previousGapY - maxShift,
-        Math.min(previousGapY + maxShift, center)
-      );
-
-      center = Math.max(min, Math.min(max, center));
-    }
-
-    pipes.push({
-      x: W + 24,
-      gapY: center / H,
-      gap,
-      passed: false,
-      seed: Math.random() * 10,
-    });
+  if (max <= min) {
+    center = H / 2;
+  } else {
+    center = min + Math.random() * (max - min);
   }
+
+  if (pipes.length > 0 && max > min) {
+    const previous = pipes[pipes.length - 1];
+
+    const maxShift = Math.min(
+      GAME_CONFIG.obstacles.maxGapShift,
+      gap * 0.55
+    );
+
+    const previousGapY = previous.gapY * H;
+
+    center = Math.max(
+      previousGapY - maxShift,
+      Math.min(previousGapY + maxShift, center)
+    );
+
+    center = Math.max(min, Math.min(max, center));
+  }
+
+  pipes.push({
+    xRatio: 1 + 20 / W,
+    gapY: center / H,
+    gap: gap,
+    passed: false,
+  });
+}
 
   // GAME LOOP
 
@@ -343,29 +344,32 @@ import {
     );
 
     // Pipe movement and scoring
-    for (const pipe of pipes) {
-      pipe.x -= speed * dt;
+for (const pipe of pipes) {
+  // Convert relative position to pixel position
+  pipe.xRatio -= (speed * dt) / W;
 
-      const pipeForCollision = {
-        ...pipe,
-        gapY: pipe.gapY * H,
-      };
+  const pipeForCollision = {
+    ...pipe,
+    x: pipe.xRatio * W,
+    gapY: pipe.gapY * H,
+  };
 
-      if (shouldPassPipe(bird, pipeForCollision)) {
-        pipe.passed = true;
+  if (shouldPassPipe(bird, pipeForCollision)) {
+    pipe.passed = true;
 
-        score++;
+    score++;
 
-        ui.score.textContent = score;
-        ui.level.textContent = getLevelLabel(score);
+    ui.score.textContent = score;
+    ui.level.textContent = getLevelLabel(score);
 
-        tone(760, 0.055);
+    tone(760, 0.055);
 
-        emit(bird.x, bird.y, 7, "#fff1bd");
-      }
-    }
-
-    pipes = pipes.filter((pipe) => pipe.x > -PIPE_W - 10);
+    emit(bird.x, bird.y, 7, "#fff1bd");
+  }
+}
+    pipes = pipes.filter(
+  (pipe) => pipe.xRatio * W > -PIPE_W - 10
+);
 
     // Particle movement
     particles.forEach((particle) => {
@@ -381,12 +385,13 @@ import {
     // Collision detection
     const hitBoundary = checkBoundaryCollision(bird, H);
 
-    const hitPipe = pipes.some((pipe) =>
-      checkPipeCollision(bird, {
-        ...pipe,
-        gapY: pipe.gapY * H,
-      })
-    );
+   const hitPipe = pipes.some((pipe) =>
+  checkPipeCollision(bird, {
+    ...pipe,
+    x: pipe.xRatio * W,
+    gapY: pipe.gapY * H,
+  })
+);
 
     if (hitBoundary || hitPipe) {
       gameOver();
@@ -473,39 +478,56 @@ import {
   }
 
   function drawPipe(pipe) {
-    const gapY = pipe.gapY * H;
+  const pipeX = pipe.xRatio * W;
+  const gapY = pipe.gapY * H;
 
-    const top = gapY - pipe.gap / 2;
-    const bottom = gapY + pipe.gap / 2;
+  const top = gapY - pipe.gap / 2;
+  const bottom = gapY + pipe.gap / 2;
 
-    const gradient = ctx.createLinearGradient(pipe.x, 0, pipe.x + PIPE_W, 0);
+  const gradient = ctx.createLinearGradient(
+    pipeX,
+    0,
+    pipeX + PIPE_W,
+    0
+  );
 
-    gradient.addColorStop(0, "#65cdb3");
-    gradient.addColorStop(0.45, "#8ce0c8");
-    gradient.addColorStop(1, "#54b99f");
+  gradient.addColorStop(0, "#65cdb3");
+  gradient.addColorStop(0.45, "#8ce0c8");
+  gradient.addColorStop(1, "#54b99f");
 
-    ctx.fillStyle = gradient;
+  ctx.fillStyle = gradient;
 
-    roundedRect(pipe.x, -8, PIPE_W, top + 8, 12);
-    roundedRect(pipe.x, bottom, PIPE_W, H - bottom + 8, 12);
+  roundedRect(pipeX, -8, PIPE_W, top + 8, 12);
+  roundedRect(pipeX, bottom, PIPE_W, H - bottom + 8, 12);
 
-    ctx.fillStyle = "rgba(255,255,255,.34)";
+  ctx.fillStyle = "rgba(255,255,255,.34)";
 
-    roundedRect(pipe.x + 10, Math.max(0, top - 8), 7, Math.max(0, top - 20), 4);
+  roundedRect(
+    pipeX + 10,
+    Math.max(0, top - 8),
+    7,
+    Math.max(0, top - 20),
+    4
+  );
 
-    roundedRect(pipe.x + 10, bottom + 13, 7, Math.max(0, H - bottom - 25), 4);
+  roundedRect(
+    pipeX + 10,
+    bottom + 13,
+    7,
+    Math.max(0, H - bottom - 25),
+    4
+  );
 
-    ctx.fillStyle = "#4eae98";
+  ctx.fillStyle = "#4eae98";
 
-    roundedRect(pipe.x - 5, top - 15, PIPE_W + 10, 17, 7);
+  roundedRect(pipeX - 5, top - 15, PIPE_W + 10, 17, 7);
+  roundedRect(pipeX - 5, bottom - 2, PIPE_W + 10, 17, 7);
 
-    roundedRect(pipe.x - 5, bottom - 2, PIPE_W + 10, 17, 7);
+  ctx.fillStyle = "rgba(255,255,255,.35)";
 
-    ctx.fillStyle = "rgba(255,255,255,.35)";
-
-    roundedRect(pipe.x + 4, top - 12, 8, 9, 4);
-    roundedRect(pipe.x + 4, bottom + 1, 8, 9, 4);
-  }
+  roundedRect(pipeX + 4, top - 12, 8, 9, 4);
+  roundedRect(pipeX + 4, bottom + 1, 8, 9, 4);
+}
 
   function drawBird() {
     if (!bird) return;
@@ -682,4 +704,4 @@ import {
   resize();
   reset();
   draw();
-})();
+
